@@ -288,3 +288,8 @@ __pycache__/
 *.xsd.cs
 
 NuGet/
+
+.claude/
+.nuget-apikey
+# The private XrmToolBox instance xtb.ps1 builds, including its connection and its token cache.
+.xtb/
