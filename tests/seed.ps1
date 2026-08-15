@@ -19,6 +19,7 @@ param(
     [string]$Environment,
     [switch]$List,
     [switch]$Dump,
+    [switch]$Broken,
     [switch]$Remove
 )
 
@@ -30,6 +31,7 @@ if ($PSVersionTable.PSEdition -eq "Core") {
     if ($Environment) { $argv += @("-Environment", $Environment) }
     if ($List)        { $argv += "-List" }
     if ($Dump)        { $argv += "-Dump" }
+    if ($Broken)      { $argv += "-Broken" }
     if ($Remove)      { $argv += "-Remove" }
     & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $self @argv
     exit $LASTEXITCODE
@@ -240,6 +242,24 @@ if ($Remove) {
 
 $docx = Join-Path $root "test_doc.docx"
 if (-not (Test-Path $docx)) { throw "test_doc.docx not found at $docx." }
+
+# The record the crash is about: content left bound to cr543_opportunity, a table this
+# organization does not have. The server cannot resolve it, so the attribute lands as 'none'
+# with no formatted value beside it, which is the state the tool used to die on. Uploaded
+# unrebound, i.e. exactly what happens when a template is moved between organizations.
+if ($Broken) {
+    $name = "Unresolvable Table (repro)"
+    if (@(Get-Templates | ForEach-Object { $_["name"] }) -contains $name) {
+        Write-Host "'$name' is already there."
+    } else {
+        $raw = [Convert]::ToBase64String([IO.File]::ReadAllBytes($docx))
+        $id = [TemplateSeed]::Create($svc, $name, 2, "account", $raw)
+        Write-Host "Created '$name' ($id)"
+    }
+    Write-Host ""
+    & $MyInvocation.MyCommand.Path -Dump
+    exit 0
+}
 
 $WORD = 2
 
